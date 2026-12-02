@@ -19,6 +19,8 @@ import {
   type OptimizeResult,
   type OverlapResult,
 } from "@/lib/api";
+import { buildChatContext, type ChatMessage } from "@/lib/chat";
+import ChatTab from "./ChatTab";
 import MetricsTab from "./MetricsTab";
 import OptimizerTab from "./OptimizerTab";
 import OverlapTab from "./OverlapTab";
@@ -64,6 +66,8 @@ export default function Dashboard() {
   const [overlap, setOverlap] = useLoadable<OverlapResult>();
   const [metrics, setMetrics] = useLoadable<MetricsResult>();
   const [optimization, setOptimization] = useLoadable<OptimizeResult>();
+  // Kept here (not in ChatTab) so the conversation survives switching tabs.
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
 
   useEffect(() => {
     fetchFunds()
@@ -115,6 +119,13 @@ export default function Dashboard() {
   }
 
   const isLoading = [overlap, metrics, optimization].some((state) => state.status === "loading");
+
+  // The chat's grounding context: a compact summary of whichever results have loaded.
+  const chatContext = buildChatContext(
+    overlap.status === "done" ? overlap.data : null,
+    metrics.status === "done" ? metrics.data : null,
+    optimization.status === "done" ? optimization.data : null,
+  );
 
   return (
     <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[320px_1fr] lg:px-8">
@@ -229,9 +240,7 @@ export default function Dashboard() {
           {activeTab === "Overlap" && <TabContent state={overlap} loadingLabel="Comparing holdings…" render={(data) => <OverlapTab result={data} />} />}
           {activeTab === "Metrics" && <TabContent state={metrics} loadingLabel="Fetching NAV history and calculating metrics…" render={(data) => <MetricsTab result={data} />} />}
           {activeTab === "Optimiser" && <TabContent state={optimization} loadingLabel="Running 10,000 simulations and the optimiser…" render={(data) => <OptimizerTab result={data} />} />}
-          {activeTab === "Ask AI" && (
-            <p className="py-10 text-sm text-ink-muted">The AI explainer is coming soon. It will answer questions about your results in plain language.</p>
-          )}
+          {activeTab === "Ask AI" && <ChatTab context={chatContext} messages={chatMessages} setMessages={setChatMessages} />}
         </div>
       </main>
     </div>
