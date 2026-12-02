@@ -61,6 +61,9 @@ def build_weight_matrix(holdings: pd.DataFrame, fund_names: list[str]) -> pd.Dat
     _check_fund_names(holdings, fund_names)
 
     selected = holdings[holdings["fund_name"].isin(fund_names)]
+    # Whole-number weights (e.g. 40) would make pandas fill gaps with 0.0 into
+    # an integer column, which future pandas versions will reject.
+    selected = selected.astype({"weight_pct": float})
     matrix = selected.pivot_table(
         index="fund_name",
         columns="stock_name",
