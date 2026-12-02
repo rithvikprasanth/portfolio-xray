@@ -14,6 +14,8 @@ bad CSV) raises DataError with a message that is safe to show to the user.
 """
 
 import json
+import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,7 +27,13 @@ import requests
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
-CACHE_DIR = DATA_DIR / "cache"
+# On Vercel the project folder is read-only and only the temp folder is
+# writable (and only for the life of one function instance). Locally, keep the
+# cache in data/cache/ so it survives restarts.
+if os.environ.get("VERCEL"):
+    CACHE_DIR = Path(tempfile.gettempdir()) / "portfolio-xray-cache"
+else:
+    CACHE_DIR = DATA_DIR / "cache"
 FUNDS_CSV = DATA_DIR / "funds.csv"
 HOLDINGS_CSV = DATA_DIR / "holdings.csv"
 
