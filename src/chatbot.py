@@ -25,8 +25,11 @@ import requests
 from src.data import DataError
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-DEFAULT_MODEL = "gemini-2.5-flash"
-REQUEST_TIMEOUT_SECONDS = 30
+DEFAULT_MODEL = "gemini-3.8-flash"
+# (connect, read) timeouts in seconds. They must stay well under the Vercel
+# function limit (30 s in vercel.json), otherwise Vercel cuts the request off
+# first and the user sees a raw timeout page instead of a friendly message.
+REQUEST_TIMEOUT_SECONDS = (5, 20)
 
 # Limits that keep requests small, cheap and inside free-tier rate limits.
 MAX_MESSAGE_CHARS = 500
@@ -123,6 +126,8 @@ def _error_for_status(status_code: int) -> str:
         return "The AI provider doesn't recognise the model or URL. Check LLM_MODEL and LLM_BASE_URL."
     if status_code == 429:
         return "The AI provider's rate limit was reached. Please wait a minute and try again."
+    if status_code in (500, 502, 503, 504):
+        return "The AI provider is busy or temporarily unavailable. Please try again in a minute."
     return f"The AI provider returned an error ({status_code}). Please try again."
 
 
@@ -143,6 +148,8 @@ def stream_reply(history: list[dict], context: dict | None) -> Iterator[str]:
             stream=True,
             timeout=REQUEST_TIMEOUT_SECONDS,
         )
+    except requests.exceptions.Timeout:
+        raise DataError("The AI provider took too long to respond. Please try again.")
     except requests.exceptions.RequestException:
         raise DataError("Could not reach the AI provider. Please try again.")
 

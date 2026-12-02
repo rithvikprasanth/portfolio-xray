@@ -92,3 +92,27 @@ def test_provider_rate_limit_is_friendly(monkeypatch):
     response = client.post("/api/chat", json={"messages": [{"role": "user", "content": "Explain"}]})
     assert response.status_code == 400
     assert "rate limit" in response.json()["detail"]
+
+
+def test_provider_overloaded_is_friendly(monkeypatch):
+    class Overloaded(FakeStreamResponse):
+        status_code = 503
+
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setattr(chatbot.requests, "post", lambda *args, **kwargs: Overloaded())
+    client = TestClient(api_module.app)
+    response = client.post("/api/chat", json={"messages": [{"role": "user", "content": "Explain"}]})
+    assert response.status_code == 400
+    assert "busy" in response.json()["detail"]
+
+
+def test_provider_timeout_is_friendly(monkeypatch):
+    def slow_post(*args, **kwargs):
+        raise chatbot.requests.exceptions.ReadTimeout()
+
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setattr(chatbot.requests, "post", slow_post)
+    client = TestClient(api_module.app)
+    response = client.post("/api/chat", json={"messages": [{"role": "user", "content": "Explain"}]})
+    assert response.status_code == 400
+    assert "too long" in response.json()["detail"]
