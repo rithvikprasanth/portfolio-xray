@@ -121,7 +121,9 @@ Checked in the browser with four funds and a 25% each allocation: all tabs rende
 - README: architecture diagram (Mermaid), limitations section, accurate tech stack (shadcn/ui was planned but not used; the UI components are written with Tailwind)
 - Remaining missing type hints and docstrings added in `src/optimizer.py` and `api/index.py`
 
-**Remaining steps (manual):** deploy on Vercel, then add the live link and screenshots to the README; add the GitHub repository description and topics.
+- GitHub repository description and topics added
+
+**Remaining steps (manual):** deploy on Vercel, then add the live link and screenshots to the README.
 
 ## Decisions
 
