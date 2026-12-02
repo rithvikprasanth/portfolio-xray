@@ -26,3 +26,12 @@ Thumbs.db
 node_modules/
 .next/
 .vercel/
+
+# Next.js / TypeScript
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+/out/
+
+# Local Claude Code settings (machine-specific paths)
+.claude/
