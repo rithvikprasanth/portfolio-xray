@@ -2,7 +2,7 @@
 
 | Phase | Status | Notes |
 |---|---|---|
-| 0: Git + GitHub setup | 🟡 Almost done | Skeleton, .gitignore, venv verified (Python 3.14, all packages import), local git repo with clean commits. **Remaining:** create public GitHub repo + push (waiting for OK). |
+| 0: Git + GitHub setup | ✅ Done | Skeleton, .gitignore, venv verified (Python 3.14), public repo: https://github.com/rithvikprasanth/portfolio-xray |
 | 1: Data layer | ⬜ Not started | |
 | 2: Overlap Finder | ⬜ Not started | |
 | 3: Risk/return metrics | ⬜ Not started | |
