@@ -11,7 +11,7 @@ The project is built in phases. This file records what each completed phase deli
 | 2 | Overlap analysis | Complete |
 | 3 | Risk and return metrics | Complete |
 | 4 | Portfolio optimiser | Complete |
-| 5a | Backend API (FastAPI) | Not started |
+| 5a | Backend API (FastAPI) | Complete |
 | 5b | Frontend (Next.js) | Not started |
 | 6 | Unit tests and first deployment to Vercel | Not started |
 | 7 | AI explainer chatbot | Not started |
@@ -72,6 +72,18 @@ Implemented in `src/optimizer.py`.
 
 Checks: the 2-fund worked example (10% return, 12.04% volatility) is reproduced exactly; on five real funds the exact optimiser beats the best Monte Carlo portfolio on both Sharpe (1.003 vs 0.996) and volatility (11.86% vs 11.92%); results agree with `src/metrics.py`.
 
+### Phase 5a: Backend API
+
+Implemented in `api/index.py`.
+
+- FastAPI app with `/api/health`, `/api/funds`, `/api/overlap`, `/api/metrics` and `/api/optimize`; interactive docs at `/api/docs`
+- Analysis endpoints are GET requests with `Cache-Control: s-maxage=21600, stale-while-revalidate=86400`, so Vercel's CDN can serve repeat requests
+- Input checks: 2–6 distinct known funds, risk-free rate 0–20%, maximum weight 0–100%, one weight per fund; `DataError` becomes HTTP 400 with its message, unexpected errors become a generic HTTP 500
+- Results are made JSON-safe (NaN to null, dates to ISO strings); the Monte Carlo cloud is sent as rounded arrays (about 116 KB for 10,000 portfolios)
+- On Vercel the NAV cache moves to the temporary directory, the only writable location
+- Streamlit and `app.py` removed; runtime dependencies (`requirements.txt`) separated from development tools (`requirements-dev.txt`)
+- Optimiser weights below 0.0001% are rounded to zero to remove solver noise
+
 ## Decisions
 
 - **Dec 2026: Streamlit replaced with Next.js + FastAPI on Vercel.** The goal is a more polished web interface. The analysis stays in Python (`src/`) and is exposed through a FastAPI backend deployed as Vercel Python Functions. Measured size of the main Python dependencies is about 315 MB, within Vercel's 500 MB limit for Python functions. Because Vercel functions cannot keep files between invocations, the local file cache is replaced by CDN caching in deployment. Streamlit and `app.py` will be removed in Phase 5a.
@@ -87,6 +99,7 @@ Checks: the 2-fund worked example (10% return, 12.04% volatility) is reproduced 
 - Optimised weights depend heavily on the historical period and tend to concentrate in a few funds; the per-fund cap exists to limit this.
 - With a tight per-fund cap, many random Monte Carlo portfolios are rejected, so the scatter plot has fewer points.
 - mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
+- `src/overlap.py` was replaced by a parallel editing session during Phase 2; the committed version was re-checked against scikit-learn (identical inertia, groupings and silhouette scores for k = 2 to 7) and the API uses its field names (`jaccard_pct`, `overlap_contribution`, `cluster_by_fund`).
 - Automated tests are not yet in place; they are scheduled for Phase 6.
 
 ## Development notes

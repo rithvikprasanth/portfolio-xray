@@ -4,7 +4,7 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API and frontend are in progress. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API is complete and the frontend is in progress. See [PROGRESS.md](PROGRESS.md) for details.
 
 ## Features
 
@@ -14,7 +14,7 @@ Many investors hold several funds expecting diversification, while the funds own
 | Overlap analysis | Jaccard similarity, weighted overlap, shared-stock breakdown, k-means clustering of funds | Done |
 | Risk and return | CAGR, annualised volatility, Sharpe ratio, maximum drawdown, correlation matrix, combined-portfolio metrics | Done |
 | Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy), comparison with the user's allocation | Done |
-| API | FastAPI service exposing the analysis as JSON endpoints | Planned |
+| API | FastAPI service exposing the analysis as JSON endpoints | Done |
 | Web interface | Next.js frontend with interactive charts | Planned |
 | AI explainer | Chat assistant that explains results using the user's computed figures | Planned |
 
@@ -86,6 +86,8 @@ A user's current allocation is evaluated the same way and shown next to both opt
 
 ```
 portfolio-xray/
+├── api/
+│   └── index.py        FastAPI app (Vercel Python Function)
 ├── src/
 │   ├── data.py         NAV fetching, caching, holdings loading, returns
 │   ├── overlap.py      Holdings overlap and clustering
@@ -98,24 +100,33 @@ portfolio-xray/
 └── tests/              Unit tests
 ```
 
-The `api/` (FastAPI) and frontend directories will be added as those layers are built.
+The frontend will be added in the next phase.
 
 ## Running locally
 
-Requires Python 3.11 or later. At this stage, the data layer can be used from Python; instructions for running the API and frontend will be added when they are built.
+Requires Python 3.11 or later.
 
 ```powershell
 git clone https://github.com/rithvikprasanth/portfolio-xray.git
 cd portfolio-xray
 py -m venv venv
 venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
+uvicorn api.index:app --reload --port 8000
 ```
 
-```python
-from src.data import get_aligned_returns
-returns = get_aligned_returns(["HDFC Flexi Cap", "Axis Midcap"])
-```
+The API is then available at `http://localhost:8000`, with interactive documentation at `http://localhost:8000/api/docs`.
+
+### API endpoints
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/funds` | Funds available for analysis |
+| `GET /api/overlap?funds=A&funds=B` | Pairwise overlap, heatmap matrices, shared stocks, verdicts and clustering |
+| `GET /api/metrics?funds=A&funds=B&risk_free_rate=6.5` | Per-fund metrics, correlation matrix and, with `weights`, combined-portfolio metrics |
+| `GET /api/optimize?funds=A&funds=B&max_weight=60&weights=50&weights=50` | Monte Carlo results, max-Sharpe and min-volatility portfolios, and the current allocation |
+
+Percentages (`risk_free_rate`, `max_weight`, `weights`) are given in percent; `weights` follow the order of `funds`. Analysis endpoints are GET requests so that responses can be cached by Vercel's CDN.
 
 The commands above are for Windows PowerShell. On macOS or Linux, create the environment with `python3 -m venv venv` and activate it with `source venv/bin/activate`.
 
