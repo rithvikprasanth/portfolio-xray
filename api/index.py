@@ -17,15 +17,25 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
 
 # Make "src" importable when this file is run as a Vercel Function.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src import data, metrics, optimizer, overlap  # noqa: E402
+from src import chatbot, data, metrics, optimizer, overlap  # noqa: E402
 from src.data import DataError  # noqa: E402
+
+# Locally, read LLM settings from .env (never committed). On Vercel, the same
+# names come from the project's environment variables instead.
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(PROJECT_ROOT / ".env")
+except ImportError:
+    pass
 
 MIN_FUNDS = 2
 MAX_FUNDS = 6
@@ -47,8 +57,12 @@ app = FastAPI(
 # ---------------------------------------------------------------------------
 @app.exception_handler(DataError)
 async def handle_data_error(request: Request, error: DataError) -> JSONResponse:
-    """Expected problems (bad input, API down, too little history) -> 400 with a readable message."""
-    return JSONResponse(status_code=400, content={"detail": str(error)})
+    """Expected problems (bad input, API down, too little history) -> 400 with a readable message.
+
+    A missing chatbot API key is a server setup issue rather than bad input, so it gets 503.
+    """
+    status_code = 503 if isinstance(error, chatbot.ChatNotConfiguredError) else 400
+    return JSONResponse(status_code=status_code, content={"detail": str(error)})
 
 
 @app.exception_handler(Exception)
@@ -284,3 +298,30 @@ def get_optimization(
         "current": current,
     }
     return _json(_clean(content))
+
+
+# ---------------------------------------------------------------------------
+# AI explainer chat
+# ---------------------------------------------------------------------------
+class ChatMessage(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=40)
+    context: dict | None = None  # compact summary of the user's current results
+
+
+@app.get("/api/chat/status")
+def chat_status() -> dict:
+    """Whether the chatbot has an API key configured (the key itself is never returned)."""
+    return {"configured": chatbot.is_configured()}
+
+
+@app.post("/api/chat")
+def chat(request: ChatRequest) -> StreamingResponse:
+    """Stream the explainer's reply as plain text, grounded in the user's results."""
+    history = [message.model_dump() for message in request.messages]
+    reply = chatbot.stream_reply(history, request.context)
+    return StreamingResponse(reply, media_type="text/plain; charset=utf-8", headers={"Cache-Control": "no-store"})
