@@ -4,7 +4,7 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API, web interface and unit tests are complete; the AI explainer is in progress. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API, web interface, unit tests and AI explainer are complete. See [PROGRESS.md](PROGRESS.md) for details.
 
 ## Features
 
@@ -16,7 +16,7 @@ Many investors hold several funds expecting diversification, while the funds own
 | Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy), comparison with the user's allocation | Done |
 | API | FastAPI service exposing the analysis as JSON endpoints | Done |
 | Web interface | Next.js frontend: fund picker, overlap heatmap, metrics table, correlation heatmap, Monte Carlo scatter, allocation comparison; light and dark mode | Done |
-| AI explainer | Chat assistant that explains results using the user's computed figures | Planned |
+| AI explainer | Chat assistant that explains results using the user's computed figures, with streamed replies | Done |
 
 ## Architecture
 
@@ -82,6 +82,18 @@ Two methods search for good weights:
 
 A user's current allocation is evaluated the same way and shown next to both optimised portfolios. The optimised weights are the ones that would have performed best over the historical period; they are not a prediction.
 
+### AI explainer
+
+The chat assistant answers questions such as "which two of my funds overlap the most?" using the user's actual results. A language model has no access to the page, so the results are passed to it with each question, a technique known as grounding:
+
+1. The browser builds a compact JSON summary of the loaded results: selected funds, overlap scores, per-fund metrics, correlations and optimised weights, with numbers rounded to keep it small.
+2. The API places that summary in the system prompt, together with rules: explain using the figures provided, give no buy or sell recommendations, make no return predictions, and say so when the data needed is missing.
+3. The model's reply is streamed back to the browser as it is generated.
+
+The conversation is kept in the browser only. To limit cost and stay within free-tier rate limits, questions are capped at 500 characters, only the last 8 messages are sent, the summary is capped at 6,000 characters and replies at 600 tokens. The API key is read on the server and is never sent to the browser.
+
+The backend calls any provider with an OpenAI-compatible chat endpoint, selected with three environment variables (see `.env.example`): Google Gemini and Groq both offer free tiers; Anthropic's Claude is pay-as-you-go.
+
 ## Project structure
 
 ```
@@ -123,6 +135,8 @@ npm run dev
 
 Requires Node.js 20 or later in addition to Python.
 
+The AI explainer is optional. To enable it, copy `.env.example` to `.env`, uncomment one provider block and add your API key. `.env` is excluded from Git. Without a key, the rest of the app works and the Ask AI tab explains how to set one up.
+
 ### API endpoints
 
 | Endpoint | Returns |
@@ -131,6 +145,8 @@ Requires Node.js 20 or later in addition to Python.
 | `GET /api/overlap?funds=A&funds=B` | Pairwise overlap, heatmap matrices, shared stocks, verdicts and clustering |
 | `GET /api/metrics?funds=A&funds=B&risk_free_rate=6.5` | Per-fund metrics, correlation matrix and, with `weights`, combined-portfolio metrics |
 | `GET /api/optimize?funds=A&funds=B&max_weight=60&weights=50&weights=50` | Monte Carlo results, max-Sharpe and min-volatility portfolios, and the current allocation |
+| `GET /api/chat/status` | Whether an LLM API key is configured |
+| `POST /api/chat` | Streams the AI explainer's reply; body: `{"messages": [...], "context": {...}}` |
 
 Percentages (`risk_free_rate`, `max_weight`, `weights`) are given in percent; `weights` follow the order of `funds`. Analysis endpoints are GET requests so that responses can be cached by Vercel's CDN.
 
@@ -142,11 +158,11 @@ The commands above are for Windows PowerShell. On macOS or Linux, create the env
 pytest
 ```
 
-45 tests cover the overlap, metrics and optimiser modules with small hand-calculated examples (for example, the two-fund portfolio with 10% return and 12.04% volatility) and the API endpoints. API tests replace NAV downloads with synthetic data, so they run without internet access.
+53 tests cover the overlap, metrics and optimiser modules with small hand-calculated examples (for example, the two-fund portfolio with 10% return and 12.04% volatility), the API endpoints and the chatbot's message handling. API tests replace NAV downloads with synthetic data and chatbot tests replace the LLM provider with a fake response, so they run without internet access or an API key.
 
 ## Deployment
 
-The app is deployed as a single Vercel project: Next.js serves the frontend, and `api/index.py` runs as a Python Function that handles every `/api/*` request (see `vercel.json`). To deploy your own copy, import the GitHub repository in Vercel; the framework is detected as Next.js and the Python dependencies are installed from `requirements.txt`. No environment variables are needed for the analysis features.
+The app is deployed as a single Vercel project: Next.js serves the frontend, and `api/index.py` runs as a Python Function that handles every `/api/*` request (see `vercel.json`). To deploy your own copy, import the GitHub repository in Vercel; the framework is detected as Next.js and the Python dependencies are installed from `requirements.txt`. No environment variables are needed for the analysis features. For the AI explainer, add `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL` under Project Settings > Environment Variables.
 
 The Python dependencies come to about 308 MB unpacked on Linux, within Vercel's 500 MB limit for Python Functions.
 

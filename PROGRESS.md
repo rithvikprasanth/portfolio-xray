@@ -14,7 +14,7 @@ The project is built in phases. This file records what each completed phase deli
 | 5a | Backend API (FastAPI) | Complete |
 | 5b | Frontend (Next.js) | Complete |
 | 6 | Unit tests and first deployment to Vercel | Tests and config complete; waiting for the repository to be connected to Vercel |
-| 7 | AI explainer chatbot | Not started |
+| 7 | AI explainer chatbot | Complete |
 | 8 | Final documentation and cleanup | Not started |
 
 ## Completed phases
@@ -107,6 +107,15 @@ Checked in the browser with four funds and a 25% each allocation: all tabs rende
 
 **Remaining step (manual):** import the GitHub repository in Vercel, then add the live link and screenshots to the README.
 
+### Phase 7: AI explainer
+
+- `src/chatbot.py`: builds the request (system prompt with rules and the results summary, last 8 messages, length checks), calls any OpenAI-compatible chat endpoint and streams the reply; friendly errors for a missing key, a rejected key, an unknown model and rate limits
+- Provider chosen with `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL`; presets for Google Gemini, Groq and Anthropic in `.env.example`. The key is read from `.env` locally (via python-dotenv) or Vercel environment variables, and never reaches the browser
+- API: `GET /api/chat/status` and `POST /api/chat` (streamed plain text); a missing key returns 503 with a setup message
+- Frontend: Ask AI tab with starter questions, streamed replies, a 500-character limit and a notice when no key is configured. The conversation is held in browser memory and survives switching tabs
+- `lib/chat.ts` builds the grounding summary (funds, overlap pairs, metrics, correlations, portfolio and optimised weights)
+- 8 new tests; streaming checked end to end against a local fake provider
+
 ## Decisions
 
 - **Dec 2026: Streamlit replaced with Next.js + FastAPI on Vercel.** The goal is a more polished web interface. The analysis stays in Python (`src/`) and is exposed through a FastAPI backend deployed as Vercel Python Functions. Measured size of the main Python dependencies is about 315 MB, within Vercel's 500 MB limit for Python functions. Because Vercel functions cannot keep files between invocations, the local file cache is replaced by CDN caching in deployment. Streamlit and `app.py` will be removed in Phase 5a.
@@ -119,6 +128,8 @@ Checked in the browser with four funds and a 25% each allocation: all tabs rende
 - Clustering needs at least 3 funds; with 2 funds only the pairwise overlap is available.
 - Portfolio metrics assume daily rebalancing to the target weights. Real portfolios drift between rebalances, so actual results would differ slightly.
 - All metrics describe the past only; they are not forecasts.
+- AI explainer answers can be wrong; the system prompt restricts it to the provided figures, but it is a language model. Free-tier providers enforce rate limits, which show as a "please wait" message.
+- The chat conversation is lost when the page is reloaded.
 - Optimised weights depend heavily on the historical period and tend to concentrate in a few funds; the per-fund cap exists to limit this.
 - With a tight per-fund cap, many random Monte Carlo portfolios are rejected, so the scatter plot has fewer points.
 - mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
