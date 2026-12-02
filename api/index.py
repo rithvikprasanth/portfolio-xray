@@ -108,7 +108,7 @@ def _parse_weights(funds: list[str], weights: list[float] | None) -> dict[str, f
     return {fund: weight / 100 for fund, weight in zip(funds, weights)}
 
 
-def _clean(value):
+def _clean(value: object) -> object:
     """Make a value JSON-safe: NaN/inf -> None, numpy numbers -> Python, dates -> ISO strings."""
     if isinstance(value, dict):
         return {str(key): _clean(item) for key, item in value.items()}
@@ -264,6 +264,7 @@ def get_optimization(
     best_simulated = simulated.loc[simulated["sharpe_ratio"].idxmax()]
 
     def describe(performance: optimizer.PortfolioPerformance) -> dict:
+        """Convert one portfolio's results to a JSON-friendly dict."""
         return {
             "weights": performance.weights,
             "expected_return": performance.expected_return,
@@ -304,11 +305,15 @@ def get_optimization(
 # AI explainer chat
 # ---------------------------------------------------------------------------
 class ChatMessage(BaseModel):
+    """One message in the conversation, as sent by the browser."""
+
     role: str = Field(pattern="^(user|assistant)$")
     content: str = Field(max_length=4000)
 
 
 class ChatRequest(BaseModel):
+    """Body of POST /api/chat: the conversation plus the results summary."""
+
     messages: list[ChatMessage] = Field(min_length=1, max_length=40)
     context: dict | None = None  # compact summary of the user's current results
 

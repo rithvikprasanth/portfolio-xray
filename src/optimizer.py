@@ -17,6 +17,7 @@ Everything is based on PAST returns. The "optimal" weights are the ones that
 would have worked best historically; they are not a forecast.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -169,7 +170,7 @@ def monte_carlo(
 # ---------------------------------------------------------------------------
 # Exact optimisation with SciPy
 # ---------------------------------------------------------------------------
-def _optimise(objective, returns: pd.DataFrame, max_weight: float, risk_free_rate: float) -> PortfolioPerformance:
+def _optimise(objective: Callable[[np.ndarray], float], returns: pd.DataFrame, max_weight: float, risk_free_rate: float) -> PortfolioPerformance:
     """Minimise `objective(weights)` with weights in [0, max_weight] summing to 1."""
     fund_names = list(returns.columns)
     fund_count = len(fund_names)
@@ -199,6 +200,7 @@ def max_sharpe_portfolio(
     cov = covariance.to_numpy()
 
     def negative_sharpe(weights: np.ndarray) -> float:
+        """Minimising the negative Sharpe ratio maximises the Sharpe ratio."""
         _, _, sharpe = _performance_numbers(weights, means, cov, risk_free_rate)
         return -sharpe
 
@@ -213,6 +215,7 @@ def min_volatility_portfolio(
     cov = covariance.to_numpy()
 
     def volatility(weights: np.ndarray) -> float:
+        """Annualised portfolio volatility: sqrt(w' * cov * w)."""
         return float(np.sqrt(weights @ cov @ weights))
 
     return _optimise(volatility, returns, max_weight, risk_free_rate)
