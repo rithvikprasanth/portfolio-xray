@@ -4,7 +4,7 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API and web interface are complete; tests, deployment and the AI explainer are in progress. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API, web interface and unit tests are complete; the AI explainer is in progress. See [PROGRESS.md](PROGRESS.md) for details.
 
 ## Features
 
@@ -100,7 +100,8 @@ portfolio-xray/
 ├── app/                Next.js pages (App Router)
 ├── components/         Dashboard, tabs and chart wrapper
 ├── lib/                API client, formatting, chart colours
-└── tests/              Unit tests
+├── tests/              pytest unit and API tests
+└── vercel.json         Vercel Python Function and routing settings
 ```
 
 
@@ -134,6 +135,20 @@ Requires Node.js 20 or later in addition to Python.
 Percentages (`risk_free_rate`, `max_weight`, `weights`) are given in percent; `weights` follow the order of `funds`. Analysis endpoints are GET requests so that responses can be cached by Vercel's CDN.
 
 The commands above are for Windows PowerShell. On macOS or Linux, create the environment with `python3 -m venv venv` and activate it with `source venv/bin/activate`.
+
+## Tests
+
+```powershell
+pytest
+```
+
+45 tests cover the overlap, metrics and optimiser modules with small hand-calculated examples (for example, the two-fund portfolio with 10% return and 12.04% volatility) and the API endpoints. API tests replace NAV downloads with synthetic data, so they run without internet access.
+
+## Deployment
+
+The app is deployed as a single Vercel project: Next.js serves the frontend, and `api/index.py` runs as a Python Function that handles every `/api/*` request (see `vercel.json`). To deploy your own copy, import the GitHub repository in Vercel; the framework is detected as Next.js and the Python dependencies are installed from `requirements.txt`. No environment variables are needed for the analysis features.
+
+The Python dependencies come to about 308 MB unpacked on Linux, within Vercel's 500 MB limit for Python Functions.
 
 ## Disclaimer
 

@@ -13,7 +13,7 @@ The project is built in phases. This file records what each completed phase deli
 | 4 | Portfolio optimiser | Complete |
 | 5a | Backend API (FastAPI) | Complete |
 | 5b | Frontend (Next.js) | Complete |
-| 6 | Unit tests and first deployment to Vercel | Not started |
+| 6 | Unit tests and first deployment to Vercel | Tests and config complete; waiting for the repository to be connected to Vercel |
 | 7 | AI explainer chatbot | Not started |
 | 8 | Final documentation and cleanup | Not started |
 
@@ -97,6 +97,16 @@ Next.js (App Router, TypeScript, Tailwind CSS) in `app/`, `components/` and `lib
 
 Checked in the browser with four funds and a 25% each allocation: all tabs render, values match the API, no console errors.
 
+### Phase 6: Tests and deployment setup
+
+- 45 pytest tests in `tests/`: overlap (Jaccard, weighted overlap, verdict thresholds, k-means, silhouette worked by hand), metrics (growth, CAGR, volatility, Sharpe, drawdown and its dates, portfolio returns, invalid weights), optimiser (two-fund example, agreement with the metrics module, constraints, exact result beating Monte Carlo, impossible caps) and API (response shapes, cache headers, friendly errors), with NAV downloads replaced by synthetic data
+- `vercel.json`: Python Function for `api/index.py` with the `src/` modules and CSV files included and frontend/test files excluded, 30-second limit, and a rewrite sending `/api/*` to it
+- Python bundle measured with Linux wheels: 308 MB unpacked (limit 500 MB)
+- `next build` succeeds; the page is prerendered as static content
+- `overlap.build_weight_matrix()` now converts weights to floats first, fixing a pandas future-compatibility warning for whole-number weights
+
+**Remaining step (manual):** import the GitHub repository in Vercel, then add the live link and screenshots to the README.
+
 ## Decisions
 
 - **Dec 2026: Streamlit replaced with Next.js + FastAPI on Vercel.** The goal is a more polished web interface. The analysis stays in Python (`src/`) and is exposed through a FastAPI backend deployed as Vercel Python Functions. Measured size of the main Python dependencies is about 315 MB, within Vercel's 500 MB limit for Python functions. Because Vercel functions cannot keep files between invocations, the local file cache is replaced by CDN caching in deployment. Streamlit and `app.py` will be removed in Phase 5a.
@@ -113,7 +123,6 @@ Checked in the browser with four funds and a 25% each allocation: all tabs rende
 - With a tight per-fund cap, many random Monte Carlo portfolios are rejected, so the scatter plot has fewer points.
 - mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
 - `src/overlap.py` was replaced by a parallel editing session during Phase 2; the committed version was re-checked against scikit-learn (identical inertia, groupings and silhouette scores for k = 2 to 7) and the API uses its field names (`jaccard_pct`, `overlap_contribution`, `cluster_by_fund`).
-- Automated tests are not yet in place; they are scheduled for Phase 6.
 
 ## Development notes
 
