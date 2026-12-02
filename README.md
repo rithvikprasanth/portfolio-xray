@@ -1,29 +1,56 @@
-# 📊 Portfolio X-Ray
+# Portfolio X-Ray
 
-> Find hidden overlap between your mutual funds, see their real risk/return, and get an optimized allocation, with an AI assistant that explains the results.
+A Streamlit app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, it measures how much their stock holdings overlap, compares their historical risk and return, and finds the allocation that would have given the best risk-adjusted return over the period.
 
-🚧 **Work in progress**: built in phases. See [PROGRESS.md](PROGRESS.md).
+Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-## Features (planned)
-- **Overlap Finder**: Jaccard similarity, weighted overlap, k-means clustering of funds
-- **Risk/Return Metrics**: CAGR, volatility, Sharpe ratio, max drawdown, correlation
-- **Portfolio Optimizer**: Monte Carlo simulation + max-Sharpe / min-volatility optimization
-- **AI Explainer**: a chatbot grounded in your results
+**Status:** under active development. The data layer is complete; analysis modules and the UI are in progress. See [PROGRESS.md](PROGRESS.md) for details.
 
-## Tech Stack
-Python · Pandas · NumPy · SciPy · scikit-learn · Plotly · Streamlit
+## Features
+
+| Module | Description | Status |
+|---|---|---|
+| Data layer | NAV history from mfapi.in with local caching, holdings validation, daily returns aligned across funds | Done |
+| Overlap analysis | Jaccard similarity, weighted overlap, k-means clustering of funds, overlap heatmap | Planned |
+| Risk and return | CAGR, annualised volatility, Sharpe ratio, maximum drawdown, correlation matrix | Planned |
+| Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy) | Planned |
+| AI explainer | Chat assistant that explains results using the user's computed figures | Planned |
 
 ## Data
-| What | Source | Notes |
-|---|---|---|
-| Daily NAV history | [mfapi.in](https://www.mfapi.in/) (free, no API key) | Cached in `data/cache/` for 24 hours. If the API is down, an older cached copy is used. |
-| Fund list | `data/funds.csv` | Short fund name → mfapi.in scheme code. Uses **Direct – Growth** plans only (IDCW plans' NAV drops on payout days, which looks like a fake loss). |
-| Stock holdings | `data/holdings.csv` | ⚠️ **SAMPLE DATA**: realistic but illustrative top holdings, not official figures. |
 
-**Using real holdings:** replace `data/holdings.csv` with figures from each AMC's monthly portfolio disclosure, keeping the columns `fund_name, stock_name, weight_pct`. Each `fund_name` must match `data/funds.csv`, and stock names must be spelled identically across funds (`HDFC Bank`, not `HDFC Bank Ltd.`), or overlap will be undercounted. To add a fund, find its scheme code with `search_funds()` in `src/data.py` and add a row to `data/funds.csv`.
+**NAV history** comes from [mfapi.in](https://www.mfapi.in/), a free public API for Indian mutual fund NAVs. Responses are cached in `data/cache/` for 24 hours; if the API is unavailable, the most recent cached copy is used instead. Only Direct Growth plans are used, because IDCW plans' NAVs drop on payout dates, which would show up as losses in the return series.
 
-## Run Locally
-Requires Python 3.11+. On Windows (PowerShell):
+**Fund list** (`data/funds.csv`) maps each fund's short name to its mfapi.in scheme code.
+
+**Holdings** (`data/holdings.csv`) contain **sample data**. The figures are representative of each fund's top holdings but are not official disclosures and should not be relied on. To use real data, replace the file with figures from each AMC's monthly portfolio disclosure, keeping the columns `fund_name`, `stock_name` and `weight_pct`. Fund names must match `data/funds.csv`, and each stock must be spelled the same way in every fund (for example `HDFC Bank`, not `HDFC Bank Ltd.`); otherwise overlap will be understated.
+
+To add a fund, look up its scheme code with `search_funds()` in `src/data.py` and add a row to `data/funds.csv`.
+
+## Project structure
+
+```
+portfolio-xray/
+├── app.py              Streamlit entry point
+├── src/
+│   ├── data.py         NAV fetching, caching, holdings loading, returns
+│   ├── overlap.py      Holdings overlap and clustering
+│   ├── metrics.py      Risk and return metrics
+│   ├── optimizer.py    Portfolio optimisation
+│   └── chatbot.py      AI explainer
+├── data/
+│   ├── funds.csv       Fund names and scheme codes
+│   └── holdings.csv    Fund holdings (sample)
+└── tests/              Unit tests
+```
+
+## Tech stack
+
+Python, Pandas, NumPy, SciPy, scikit-learn, Plotly, Streamlit, pytest.
+
+## Running locally
+
+Requires Python 3.11 or later.
+
 ```powershell
 git clone https://github.com/rithvikprasanth/portfolio-xray.git
 cd portfolio-xray
@@ -32,7 +59,13 @@ venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app.py
 ```
-On macOS/Linux, use `python3 -m venv venv` and `source venv/bin/activate` instead.
+
+The commands above are for Windows PowerShell. On macOS or Linux, create the environment with `python3 -m venv venv` and activate it with `source venv/bin/activate`.
 
 ## Disclaimer
-Educational project only. Not financial advice. Results use historical data, and past performance does not guarantee future returns.
+
+This project is for educational purposes only and is not financial advice. All analysis is based on historical data, and past performance does not guarantee future results.
+
+## License
+
+[MIT](LICENSE)
