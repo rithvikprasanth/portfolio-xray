@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* Colour tokens: light by default, dark when the system asks for it. */
+:root {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-muted: #5f6368;
+  --line: #e3e5e8;
+  --accent: #2370cd;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #111111;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-muted: #a0a0a0;
+    --line: #2e2e2e;
+    --accent: #338ced;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
