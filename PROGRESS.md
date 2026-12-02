@@ -9,7 +9,7 @@ The project is built in phases. This file records what each completed phase deli
 | 0 | Repository setup and project skeleton | Complete |
 | 1 | Data layer | Complete |
 | 2 | Overlap analysis | Complete |
-| 3 | Risk and return metrics | Not started |
+| 3 | Risk and return metrics | Complete |
 | 4 | Portfolio optimiser | Not started |
 | 5a | Backend API (FastAPI) | Not started |
 | 5b | Frontend (Next.js) | Not started |
@@ -49,6 +49,18 @@ Implemented in `src/overlap.py`.
 - K-means clustering written in NumPy, with each fund's weights scaled to sum to 1 so funds that disclose more holdings are not treated as different. The number of groups is chosen by the best silhouette score; clustering is skipped for fewer than 3 funds
 - Results checked against scikit-learn's KMeans and silhouette score (identical), after which scikit-learn was removed from the dependencies
 
+### Phase 3: Risk and return metrics
+
+Implemented in `src/metrics.py`.
+
+- CAGR (period length taken from the dates), annualised mean return, annualised volatility (× √252), Sharpe ratio with a configurable risk-free rate (default 6.5%), and maximum drawdown with its peak and trough dates
+- `fund_metrics()` returns every metric for every selected fund in one table
+- Correlation matrix of daily returns
+- `portfolio_returns()` combines funds with given weights (validated: known funds, no negative weights, sum to 100%) so the same metrics apply to the whole portfolio
+- One-line plain-English explanation of each metric (`METRIC_EXPLANATIONS`) for tooltips in the UI
+
+Checks: hand-worked examples for growth, CAGR, drawdown, volatility and Sharpe; CAGR from returns matches CAGR from raw NAVs for five real funds; portfolio variance equals wᵀΣw and portfolio mean return equals the weighted sum of fund means.
+
 ## Decisions
 
 - **Dec 2026: Streamlit replaced with Next.js + FastAPI on Vercel.** The goal is a more polished web interface. The analysis stays in Python (`src/`) and is exposed through a FastAPI backend deployed as Vercel Python Functions. Measured size of the main Python dependencies is about 315 MB, within Vercel's 500 MB limit for Python functions. Because Vercel functions cannot keep files between invocations, the local file cache is replaced by CDN caching in deployment. Streamlit and `app.py` will be removed in Phase 5a.
@@ -59,6 +71,8 @@ Implemented in `src/overlap.py`.
 - `data/holdings.csv` contains sample data, not official AMC disclosures.
 - The holdings file lists only each fund's top holdings, so overlap figures are lower bounds.
 - Clustering needs at least 3 funds; with 2 funds only the pairwise overlap is available.
+- Portfolio metrics assume daily rebalancing to the target weights. Real portfolios drift between rebalances, so actual results would differ slightly.
+- All metrics describe the past only; they are not forecasts.
 - mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
 - Automated tests are not yet in place; they are scheduled for Phase 6.
 

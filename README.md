@@ -4,7 +4,7 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer and overlap analysis are complete; the remaining analysis modules, API and frontend are in progress. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** under active development. The data layer, overlap analysis and risk/return metrics are complete; the optimiser, API and frontend are in progress. See [PROGRESS.md](PROGRESS.md) for details.
 
 ## Features
 
@@ -12,7 +12,7 @@ Many investors hold several funds expecting diversification, while the funds own
 |---|---|---|
 | Data layer | NAV history from mfapi.in with local caching, holdings validation, daily returns aligned across funds | Done |
 | Overlap analysis | Jaccard similarity, weighted overlap, shared-stock breakdown, k-means clustering of funds | Done |
-| Risk and return | CAGR, annualised volatility, Sharpe ratio, maximum drawdown, correlation matrix | Planned |
+| Risk and return | CAGR, annualised volatility, Sharpe ratio, maximum drawdown, correlation matrix, combined-portfolio metrics | Done |
 | Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy) | Planned |
 | API | FastAPI service exposing the analysis as JSON endpoints | Planned |
 | Web interface | Next.js frontend with interactive charts | Planned |
@@ -51,6 +51,22 @@ For every pair of selected funds, two measures are calculated from the holdings:
 - **Weighted overlap** adds up, for each shared stock, the smaller of the two funds' weights. If one fund holds 40% in a stock and the other holds 20%, only 20% is common to both. The result is the share of each portfolio invested in the same stocks, which is what matters for diversification, so it is the main measure used for verdicts (50% or more is classed as high overlap, 25–50% as moderate).
 
 Funds are also grouped with **k-means clustering**, implemented in NumPy. Each fund is represented by its stock weights, rescaled to sum to 1 so that funds disclosing different amounts of their portfolio are comparable. The number of groups is chosen by the highest average **silhouette score**, which compares how close each fund is to its own group with how close it is to the nearest other group. The implementation was checked against scikit-learn and gives identical groupings and scores on the sample data.
+
+### Risk and return
+
+All metrics are calculated from daily returns over the dates every selected fund shares.
+
+| Metric | Calculation | What it tells you |
+|---|---|---|
+| CAGR | (final value) ^ (1 / years) − 1, with years taken from the dates | The steady yearly growth rate over the period |
+| Annualised volatility | Standard deviation of daily returns × √252 | How much returns swing in a typical year |
+| Sharpe ratio | (mean daily return × 252 − risk-free rate) ÷ annualised volatility | Return earned per unit of risk; the risk-free rate defaults to 6.5% |
+| Maximum drawdown | Largest fall from a previous high in the value of ₹1 invested | The worst loss an investor would have been sitting on |
+| Correlation | Pearson correlation of daily returns | Whether two funds tend to rise and fall together |
+
+The Sharpe ratio uses the arithmetic mean return rather than CAGR, because a portfolio's mean return is exactly the weighted sum of its funds' mean returns. The optimiser relies on that property, so both use the same definition.
+
+The same metrics are calculated for a combined portfolio. Its daily return is the weighted sum of the funds' daily returns, which assumes the portfolio is rebalanced to its target weights every day.
 
 ## Project structure
 
