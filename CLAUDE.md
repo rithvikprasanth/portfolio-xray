@@ -56,8 +56,8 @@ A web app (Next.js frontend + Python API, hosted on Vercel) where a user picks
 ## Tech stack
 - **Analysis (Python 3.11+)**: Pandas, NumPy, SciPy, pytest. All finance
   math stays in plain Python modules in `src/` with no web framework imports,
-  so it can be tested on its own. (scikit-learn only if needed; k-means can be
-  written in NumPy to keep the Vercel bundle small. Decide in Phase 2.)
+  so it can be tested on its own. No scikit-learn: k-means and silhouette
+  are written in NumPy (decided in Phase 2) to keep the Vercel bundle small.
 - **Backend API**: FastAPI, deployed as Vercel Python Functions in `api/`.
   Returns JSON. Vercel's Python bundle limit is 500 MB (checked Dec 2026), so
   keep runtime dependencies lean and exclude tests/extras via `vercel.json`.
