@@ -11,8 +11,9 @@ The project is built in phases. This file records what each completed phase deli
 | 2 | Overlap analysis | Not started |
 | 3 | Risk and return metrics | Not started |
 | 4 | Portfolio optimiser | Not started |
-| 5 | Streamlit UI | Not started |
-| 6 | Unit tests and first deployment | Not started |
+| 5a | Backend API (FastAPI) | Not started |
+| 5b | Frontend (Next.js) | Not started |
+| 6 | Unit tests and first deployment to Vercel | Not started |
 | 7 | AI explainer chatbot | Not started |
 | 8 | Final documentation and cleanup | Not started |
 
@@ -37,6 +38,10 @@ Implemented in `src/data.py`.
 - A minimum of 250 shared trading days (about one year) is required before analysis
 
 Errors that a user can trigger (unknown fund, API unavailable, insufficient history, invalid CSV) raise `DataError` with a readable message.
+
+## Decisions
+
+- **Dec 2026: Streamlit replaced with Next.js + FastAPI on Vercel.** The goal is a more polished web interface. The analysis stays in Python (`src/`) and is exposed through a FastAPI backend deployed as Vercel Python Functions. Measured size of the main Python dependencies is about 315 MB, within Vercel's 500 MB limit for Python functions. Because Vercel functions cannot keep files between invocations, the local file cache is replaced by CDN caching in deployment. Streamlit and `app.py` will be removed in Phase 5a.
 
 ## Known limitations
 
