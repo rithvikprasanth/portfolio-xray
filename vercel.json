@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "includeFiles": "{src/**,data/funds.csv,data/holdings.csv}",
+      "excludeFiles": "{node_modules/**,.next/**,tests/**,venv/**,app/**,components/**,lib/**}"
+    }
+  },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]
+}
