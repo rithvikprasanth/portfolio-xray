@@ -185,6 +185,7 @@ def _optimise(objective, returns: pd.DataFrame, max_weight: float, risk_free_rat
 
     # Clean tiny rounding noise (e.g. -1e-17) so weights are exactly >= 0 and sum to 1.
     weights = np.clip(result.x, 0, None)
+    weights[weights < 1e-6] = 0.0
     weights = weights / weights.sum()
     return portfolio_performance(dict(zip(fund_names, weights)), returns, risk_free_rate)
 
