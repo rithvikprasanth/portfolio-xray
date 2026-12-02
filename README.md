@@ -4,7 +4,7 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API, web interface, unit tests and AI explainer are complete. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** feature-complete. Deployment to Vercel and the live demo link are the remaining steps. See [PROGRESS.md](PROGRESS.md) for the development history.
 
 ## Features
 
@@ -24,10 +24,24 @@ The analysis is written in Python and kept separate from the web layer, so each 
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| Frontend | Next.js (TypeScript), Tailwind CSS, shadcn/ui, Plotly.js | Fund selection, charts, results |
+| Frontend | Next.js (TypeScript), Tailwind CSS, Plotly.js | Fund selection, charts, results, chat |
 | API | FastAPI on Vercel Python Functions | Validates requests and returns analysis results as JSON |
 | Analysis | Python: Pandas, NumPy, SciPy | Data loading, overlap, risk metrics, optimisation |
 | Hosting | Vercel | Frontend and API deployed together from this repository |
+
+```mermaid
+flowchart LR
+    U[Browser<br/>Next.js + Plotly.js] -->|"GET /api/overlap, /metrics, /optimize"| A[FastAPI<br/>api/index.py]
+    U -->|"POST /api/chat<br/>question + results summary"| A
+    A --> S[Analysis modules<br/>src/]
+    S -->|NAV history| M[(mfapi.in)]
+    S -->|holdings| H[(data/holdings.csv)]
+    A -->|"system prompt with results"| L[LLM provider<br/>Gemini / Groq / Claude]
+    L -->|streamed reply| A
+    A -->|JSON, cached at Vercel's CDN| U
+```
+
+The frontend never calls mfapi.in or the LLM provider directly: every request goes through the API, which keeps the API key on the server and lets Vercel's CDN cache the analysis responses for six hours.
 
 ## Data
 
@@ -165,6 +179,14 @@ pytest
 The app is deployed as a single Vercel project: Next.js serves the frontend, and `api/index.py` runs as a Python Function that handles every `/api/*` request (see `vercel.json`). To deploy your own copy, import the GitHub repository in Vercel; the framework is detected as Next.js and the Python dependencies are installed from `requirements.txt`. No environment variables are needed for the analysis features. For the AI explainer, add `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL` under Project Settings > Environment Variables.
 
 The Python dependencies come to about 308 MB unpacked on Linux, within Vercel's 500 MB limit for Python Functions.
+
+## Limitations
+
+- Holdings are sample data covering each fund's top holdings, so overlap figures are illustrative and understate true overlap. Replacing `data/holdings.csv` with figures from AMC monthly factsheets makes them real.
+- All metrics and optimised weights describe the past. Optimised weights are sensitive to the period chosen and tend to concentrate in a few funds.
+- Portfolio metrics assume daily rebalancing to the target weights.
+- The fund list is limited to the funds in `data/funds.csv`, because overlap needs holdings for each fund.
+- AI explainer answers can contain mistakes; they are constrained to the computed figures but should be checked against them.
 
 ## Disclaimer
 

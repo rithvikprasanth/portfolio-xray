@@ -15,7 +15,7 @@ The project is built in phases. This file records what each completed phase deli
 | 5b | Frontend (Next.js) | Complete |
 | 6 | Unit tests and first deployment to Vercel | Tests and config complete; waiting for the repository to be connected to Vercel |
 | 7 | AI explainer chatbot | Complete |
-| 8 | Final documentation and cleanup | Not started |
+| 8 | Final documentation and cleanup | Complete, except the live link and screenshots, which need the Vercel deployment |
 
 ## Completed phases
 
@@ -115,6 +115,13 @@ Checked in the browser with four funds and a 25% each allocation: all tabs rende
 - Frontend: Ask AI tab with starter questions, streamed replies, a 500-character limit and a notice when no key is configured. The conversation is held in browser memory and survives switching tabs
 - `lib/chat.ts` builds the grounding summary (funds, overlap pairs, metrics, correlations, portfolio and optimised weights)
 - 8 new tests; streaming checked end to end against a local fake provider
+
+### Phase 8: Final polish
+
+- README: architecture diagram (Mermaid), limitations section, accurate tech stack (shadcn/ui was planned but not used; the UI components are written with Tailwind)
+- Remaining missing type hints and docstrings added in `src/optimizer.py` and `api/index.py`
+
+**Remaining steps (manual):** deploy on Vercel, then add the live link and screenshots to the README; add the GitHub repository description and topics.
 
 ## Decisions
 
