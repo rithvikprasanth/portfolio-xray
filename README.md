@@ -13,6 +13,15 @@
 ## Tech Stack
 Python · Pandas · NumPy · SciPy · scikit-learn · Plotly · Streamlit
 
+## Data
+| What | Source | Notes |
+|---|---|---|
+| Daily NAV history | [mfapi.in](https://www.mfapi.in/) (free, no API key) | Cached in `data/cache/` for 24 hours. If the API is down, an older cached copy is used. |
+| Fund list | `data/funds.csv` | Short fund name → mfapi.in scheme code. Uses **Direct – Growth** plans only (IDCW plans' NAV drops on payout days, which looks like a fake loss). |
+| Stock holdings | `data/holdings.csv` | ⚠️ **SAMPLE DATA**: realistic but illustrative top holdings, not official figures. |
+
+**Using real holdings:** replace `data/holdings.csv` with figures from each AMC's monthly portfolio disclosure, keeping the columns `fund_name, stock_name, weight_pct`. Each `fund_name` must match `data/funds.csv`, and stock names must be spelled identically across funds (`HDFC Bank`, not `HDFC Bank Ltd.`), or overlap will be undercounted. To add a fund, find its scheme code with `search_funds()` in `src/data.py` and add a row to `data/funds.csv`.
+
 ## Run Locally
 Requires Python 3.11+. On Windows (PowerShell):
 ```powershell
