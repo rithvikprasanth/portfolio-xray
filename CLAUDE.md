@@ -3,7 +3,9 @@ Mutual Fund Overlap Finder + Portfolio Optimizer + AI Explainer Chatbot
 
 ## About me
 - 2nd-year CSE student (India). I know basic Python, Pandas, NumPy, SQL.
-- I'm NOT experienced with finance math, web apps, or Git workflows.
+- I'm NOT experienced with finance math or Git workflows. I know my way
+  around Vercel. The language doesn't matter to me: I want an app that
+  works, with a great frontend UI and a solid backend.
 - This is a portfolio project for data analytics / BI internships at fintech
   companies. Code quality, a clear README, a clean GitHub history, and a live
   demo matter more than fancy features.
@@ -33,22 +35,37 @@ Mutual Fund Overlap Finder + Portfolio Optimizer + AI Explainer Chatbot
 - Use small, meaningful commits with conventional messages
   (e.g., `feat: add Jaccard overlap calculation`, `docs: update README`).
   Prefer several logical commits per phase over one giant commit.
+- NEVER add Claude/AI attribution to commits or PRs (no `Co-Authored-By:
+  Claude` trailer, no "Generated with Claude Code" line). I don't want Claude
+  listed as a contributor on my GitHub.
 - ALWAYS ask me before `git push` or creating/changing anything on GitHub.
-- Never commit secrets: `.env`, `.streamlit/secrets.toml`, API keys, or cache
-  files. Make sure `.gitignore` covers them BEFORE the first commit.
+- Never commit secrets: `.env`, `.env.local`, API keys, `.vercel/`, or cache
+  files. Make sure `.gitignore` covers them BEFORE they could be committed.
 - Never force-push or rewrite history.
 - I authenticate GitHub myself (`gh auth login`). Never ask me to paste
   a token or password into the chat.
 
 ## What the app does
-A Streamlit web app where a user picks 2–6 Indian mutual funds and gets:
+A web app (Next.js frontend + Python API, hosted on Vercel) where a user picks
+2–6 Indian mutual funds and gets:
 1. **Overlap analysis**: how similar their holdings are
 2. **Risk/return analysis**: of each fund and the combined portfolio
 3. **Optimized allocation**: the best weights for the chosen funds
 4. **AI chatbot**: explains the results and the concepts in plain language
 
 ## Tech stack
-- Python 3.11+, Pandas, NumPy, SciPy, scikit-learn, Plotly, Streamlit, pytest
+- **Analysis (Python 3.11+)**: Pandas, NumPy, SciPy, pytest. All finance
+  math stays in plain Python modules in `src/` with no web framework imports,
+  so it can be tested on its own. (scikit-learn only if needed; k-means can be
+  written in NumPy to keep the Vercel bundle small. Decide in Phase 2.)
+- **Backend API**: FastAPI, deployed as Vercel Python Functions in `api/`.
+  Returns JSON. Vercel's Python bundle limit is 500 MB (checked Dec 2026), so
+  keep runtime dependencies lean and exclude tests/extras via `vercel.json`.
+- **Frontend**: Next.js (TypeScript, App Router), Tailwind CSS, shadcn/ui,
+  Plotly.js for charts. Explain any frontend concept I might not know.
+- **Caching on Vercel**: functions can't keep files between runs, so the
+  `data/cache/` file cache only works locally. On Vercel, cache API responses
+  with `Cache-Control` headers (CDN caching).
 - NAV data: mfapi.in (free, no API key). Verify the endpoint works before
   building on it, and handle failures gracefully.
 - Holdings data: free holdings APIs are unreliable, so use a local CSV
@@ -57,7 +74,9 @@ A Streamlit web app where a user picks 2–6 Indian mutual funds and gets:
   index). Clearly label it as sample data in the app and README. Make it easy
   to replace with real data from AMC monthly factsheets later.
 - Chatbot LLM: decided in Phase 7 (see below)
-- Deployment: Streamlit Community Cloud (free), deployed from the GitHub repo
+- Deployment: one Vercel project (frontend + API on the same domain),
+  deployed from the GitHub repo. I set up the Vercel project myself; ask
+  before changing Vercel settings.
 
 ## Phases
 
@@ -85,7 +104,8 @@ A Streamlit web app where a user picks 2–6 Indian mutual funds and gets:
 - **Jaccard similarity**: shared stocks ÷ total unique stocks, for every fund pair
 - **Weighted overlap**: sum of min(weight in A, weight in B) across common
   stocks (explain why this is more meaningful than Jaccard)
-- Overlap heatmap (Plotly) + table of top common stocks
+- Data for an overlap heatmap + table of top common stocks (charts are drawn
+  by the frontend in Phase 5b)
 - **K-means clustering** to group similar funds (explain how to pick k)
 - Plain-English verdict, e.g. "Fund A and Fund B are 64% the same; holding
   both adds little diversification"
@@ -94,35 +114,51 @@ A Streamlit web app where a user picks 2–6 Indian mutual funds and gets:
 - CAGR, annualized volatility, Sharpe ratio (configurable risk-free rate,
   default 6.5%), max drawdown
 - Correlation matrix of fund returns
-- One-line explanation of each metric in the UI (tooltips/expanders)
+- A one-line plain-English explanation of each metric (shown as tooltips in
+  the UI in Phase 5b)
 
 ### Phase 4: Portfolio Optimizer
 - Explain the math first with a 2-fund example: expected return = weighted
   average; portfolio variance = wᵀΣw
-- **Monte Carlo**: 10,000 random weight combinations → scatter plot of
-  return vs. volatility, colored by Sharpe
+- **Monte Carlo**: 10,000 random weight combinations → data for a scatter
+  plot of return vs. volatility, colored by Sharpe
 - **Exact optimization** with scipy.optimize.minimize: max-Sharpe and
   min-volatility portfolios (weights sum to 1, no shorting, optional max weight
   per fund). Compare against the Monte Carlo result.
 - User enters their current allocation → compare it with the optimized one
 
-### Phase 5: Streamlit UI polish
-- Sidebar inputs, tabs: Overlap / Metrics / Optimizer / Ask AI (placeholder)
-- Loading spinners, friendly error messages, sample-data banner
+### Phase 5a: Backend API (FastAPI)
+- Remove Streamlit (`app.py`, requirement) now that it's replaced
+- FastAPI app in `api/` that wraps `src/`: list funds, overlap, metrics,
+  optimize. Validate inputs (2–6 funds, weights) with Pydantic models.
+- Map `DataError` to clear JSON errors with proper HTTP status codes
+- CDN caching headers for NAV-based responses
+- Run locally with uvicorn; explain how to try each endpoint (/docs page)
+
+### Phase 5b: Frontend (Next.js)
+- Fund picker (2–6 funds), sections/tabs: Overlap / Metrics / Optimizer /
+  Ask AI (placeholder)
+- Charts with Plotly.js: overlap heatmap, correlation matrix, Monte Carlo
+  scatter with optimal portfolios marked, allocation comparison
+- Loading states, friendly error messages, sample-data banner, responsive
+  layout (works on mobile), light/dark mode
 - Disclaimer visible in the app
+- One command to run frontend + API together locally
 
 ### Phase 6: Tests + deploy v1
 - pytest unit tests for overlap, metrics, and optimizer using tiny
-  hand-calculated examples
-- Walk me through deploying on Streamlit Community Cloud from the GitHub repo
+  hand-calculated examples; basic API tests with FastAPI's TestClient
+- `vercel.json` (Python runtime, excluded files), check the bundle size
+- Deploy to Vercel from the GitHub repo (I connect the repo myself)
 - Add the live link + screenshots to the README
 
 ### Phase 7: AI Explainer Chatbot
 - First, present LLM options and let me choose: Google Gemini API (has a
   free tier), Groq (free tier, open models), Anthropic Claude API (paid,
   pay-as-you-go). Check current free-tier limits; don't rely on memory.
-- API key handling: `.env` locally, Streamlit secrets in deployment, never
-  in code or git. Add a check that shows a friendly message if the key is missing.
+- API key handling: `.env` locally, Vercel environment variables in
+  deployment, never in code or git, never sent to the browser (the LLM is
+  called only from the backend). Add a check that shows a friendly message if the key is missing.
 - The chatbot is GROUNDED: each request includes a compact summary of the
   user's current results (selected funds, overlap scores, metrics, optimized
   weights) so it can answer "why is my Sharpe ratio low?" or "which two of my
@@ -130,8 +166,9 @@ A Streamlit web app where a user picks 2–6 Indian mutual funds and gets:
 - It also explains concepts (Sharpe, overlap, efficient frontier) simply.
 - System prompt rules: educational only, no buy/sell recommendations, no
   return predictions; if asked for advice, explain the tradeoffs instead.
-- Use st.chat_message / st.chat_input with conversation history in
-  session_state. Add suggested starter questions as buttons.
+- Chat endpoint in the API; chat UI in the frontend that keeps the
+  conversation history in the browser and streams replies. Add suggested
+  starter questions as buttons.
 - Limit message length and history to control API cost/rate limits.
 - Explain how "grounding with context" works (this is a common interview topic).
 
