@@ -172,7 +172,7 @@ The commands above are for Windows PowerShell. On macOS or Linux, create the env
 pytest
 ```
 
-53 tests cover the overlap, metrics and optimiser modules with small hand-calculated examples (for example, the two-fund portfolio with 10% return and 12.04% volatility), the API endpoints and the chatbot's message handling. API tests replace NAV downloads with synthetic data and chatbot tests replace the LLM provider with a fake response, so they run without internet access or an API key.
+55 tests cover the overlap, metrics and optimiser modules with small hand-calculated examples (for example, the two-fund portfolio with 10% return and 12.04% volatility), the API endpoints and the chatbot's message handling. API tests replace NAV downloads with synthetic data and chatbot tests replace the LLM provider with a fake response, so they run without internet access or an API key.
 
 ## Deployment
 

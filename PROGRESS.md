@@ -114,7 +114,8 @@ Checked in the browser with four funds and a 25% each allocation: all tabs rende
 - API: `GET /api/chat/status` and `POST /api/chat` (streamed plain text); a missing key returns 503 with a setup message
 - Frontend: Ask AI tab with starter questions, streamed replies, a 500-character limit and a notice when no key is configured. The conversation is held in browser memory and survives switching tabs
 - `lib/chat.ts` builds the grounding summary (funds, overlap pairs, metrics, correlations, portfolio and optimised weights)
-- 8 new tests; streaming checked end to end against a local fake provider
+- 10 new tests; streaming checked end to end against a local fake provider
+- After deployment: `gemini-2.5-flash` was no longer recognised, so the default became `gemini-3.8-flash`. Provider timeouts were shortened below the 30-second Vercel limit, and "busy" (5xx) and timeout errors now show friendly messages
 
 ### Phase 8: Final polish
 
