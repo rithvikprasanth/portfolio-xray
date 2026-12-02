@@ -4,7 +4,7 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API is complete and the frontend is in progress. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API and web interface are complete; tests, deployment and the AI explainer are in progress. See [PROGRESS.md](PROGRESS.md) for details.
 
 ## Features
 
@@ -15,7 +15,7 @@ Many investors hold several funds expecting diversification, while the funds own
 | Risk and return | CAGR, annualised volatility, Sharpe ratio, maximum drawdown, correlation matrix, combined-portfolio metrics | Done |
 | Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy), comparison with the user's allocation | Done |
 | API | FastAPI service exposing the analysis as JSON endpoints | Done |
-| Web interface | Next.js frontend with interactive charts | Planned |
+| Web interface | Next.js frontend: fund picker, overlap heatmap, metrics table, correlation heatmap, Monte Carlo scatter, allocation comparison; light and dark mode | Done |
 | AI explainer | Chat assistant that explains results using the user's computed figures | Planned |
 
 ## Architecture
@@ -97,10 +97,12 @@ portfolio-xray/
 ├── data/
 │   ├── funds.csv       Fund names and scheme codes
 │   └── holdings.csv    Fund holdings (sample)
+├── app/                Next.js pages (App Router)
+├── components/         Dashboard, tabs and chart wrapper
+├── lib/                API client, formatting, chart colours
 └── tests/              Unit tests
 ```
 
-The frontend will be added in the next phase.
 
 ## Running locally
 
@@ -112,10 +114,13 @@ cd portfolio-xray
 py -m venv venv
 venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-uvicorn api.index:app --reload --port 8000
+npm install
+npm run dev
 ```
 
-The API is then available at `http://localhost:8000`, with interactive documentation at `http://localhost:8000/api/docs`.
+`npm run dev` starts the FastAPI server on port 8000 and the Next.js app on port 3000 together (run it with the virtual environment activated). Open `http://localhost:3000`. The frontend forwards `/api/*` requests to the API in development; interactive API documentation is at `http://localhost:8000/api/docs`.
+
+Requires Node.js 20 or later in addition to Python.
 
 ### API endpoints
 

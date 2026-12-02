@@ -12,7 +12,7 @@ The project is built in phases. This file records what each completed phase deli
 | 3 | Risk and return metrics | Complete |
 | 4 | Portfolio optimiser | Complete |
 | 5a | Backend API (FastAPI) | Complete |
-| 5b | Frontend (Next.js) | Not started |
+| 5b | Frontend (Next.js) | Complete |
 | 6 | Unit tests and first deployment to Vercel | Not started |
 | 7 | AI explainer chatbot | Not started |
 | 8 | Final documentation and cleanup | Not started |
@@ -83,6 +83,19 @@ Implemented in `api/index.py`.
 - On Vercel the NAV cache moves to the temporary directory, the only writable location
 - Streamlit and `app.py` removed; runtime dependencies (`requirements.txt`) separated from development tools (`requirements-dev.txt`)
 - Optimiser weights below 0.0001% are rounded to zero to remove solver noise
+
+### Phase 5b: Frontend
+
+Next.js (App Router, TypeScript, Tailwind CSS) in `app/`, `components/` and `lib/`.
+
+- Fund picker grouped by category (2–6 funds), risk-free rate, per-fund cap and an optional current allocation with a live total and "split evenly"
+- Tabs: Overlap (verdicts, weighted/Jaccard heatmap, shared-stock table per pair, k-means groups), Metrics (metrics table with explanations on hover, correlation heatmap, combined portfolio row), Optimiser (summary cards, Monte Carlo scatter coloured by Sharpe with the optimised and current portfolios marked, grouped weight chart and table), Ask AI (placeholder)
+- The three API calls run in parallel; each tab has its own loading and error state
+- Plotly.js is loaded only in the browser when a chart first appears; colours follow a fixed categorical order and a single-hue sequential scale, with separate light and dark values and in-cell labels that switch between dark and light text for contrast
+- Sample-data banner and disclaimer always visible; layout adapts to narrow screens
+- `npm run dev` runs the API and the frontend together; `/api/*` is proxied to port 8000 in development
+
+Checked in the browser with four funds and a 25% each allocation: all tabs render, values match the API, no console errors.
 
 ## Decisions
 
