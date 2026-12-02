@@ -1,23 +1,50 @@
-# Progress
+# Development Progress
 
-| Phase | Status | Notes |
+The project is built in phases. This file records what each completed phase delivered and any known limitations.
+
+## Roadmap
+
+| Phase | Scope | Status |
 |---|---|---|
-| 0: Git + GitHub setup | ✅ Done | Skeleton, .gitignore, venv verified (Python 3.14), public repo: https://github.com/rithvikprasanth/portfolio-xray |
-| 1: Data layer | ✅ Done | `src/data.py`: fund search + NAV fetch from mfapi.in with 24h local cache (stale-cache fallback if API is down), `funds.csv` + sample `holdings.csv` (8 funds) with validation, NAV → daily returns, alignment on common dates (min 250 days). |
-| 2: Overlap Finder | ⬜ Not started | |
-| 3: Risk/return metrics | ⬜ Not started | |
-| 4: Portfolio Optimizer | ⬜ Not started | |
-| 5: UI polish | ⬜ Not started | |
-| 6: Tests + deploy v1 | ⬜ Not started | |
-| 7: AI chatbot | ⬜ Not started | |
-| 8: Final polish | ⬜ Not started | |
+| 0 | Repository setup and project skeleton | Complete |
+| 1 | Data layer | Complete |
+| 2 | Overlap analysis | Not started |
+| 3 | Risk and return metrics | Not started |
+| 4 | Portfolio optimiser | Not started |
+| 5 | Streamlit UI | Not started |
+| 6 | Unit tests and first deployment | Not started |
+| 7 | AI explainer chatbot | Not started |
+| 8 | Final documentation and cleanup | Not started |
 
-## Known issues
-- `holdings.csv` is SAMPLE data, not official AMC figures.
-- mfapi.in sometimes serves a copy that is a day behind for some funds, so funds can end on slightly different dates (alignment handles this).
-- No automated tests yet (planned for Phase 6).
+## Completed phases
 
-## Setup notes (Windows)
-- Use `py` instead of `python` (the `python` command opens the Microsoft Store on this machine).
-- Create venv: `py -m venv venv`, activate: `venv\Scripts\Activate.ps1`
-- If PowerShell blocks activation: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+### Phase 0: Repository setup
+
+- Project layout with module stubs for each component (`src/`), `data/` and `tests/` directories
+- `.gitignore` covering secrets (`.env`, `.streamlit/secrets.toml`), the virtual environment and the API cache
+- Dependencies listed in `requirements.txt` and verified to install on Python 3.14
+- MIT licence
+
+### Phase 1: Data layer
+
+Implemented in `src/data.py`.
+
+- Fund search against mfapi.in, filtered to Direct Growth plans
+- NAV history download with a 24-hour local cache in `data/cache/`; if the API is unavailable, the last cached copy is used
+- Fund list (`data/funds.csv`) mapping short names to scheme codes for 8 funds across large cap, flexi cap, mid cap and index categories
+- Holdings loader with validation: required columns, blank cells, non-numeric or out-of-range weights, duplicate stocks within a fund, and fund totals above 100%
+- Conversion of NAVs to daily returns, with all funds aligned to their common trading dates before returns are calculated
+- A minimum of 250 shared trading days (about one year) is required before analysis
+
+Errors that a user can trigger (unknown fund, API unavailable, insufficient history, invalid CSV) raise `DataError` with a readable message.
+
+## Known limitations
+
+- `data/holdings.csv` contains sample data, not official AMC disclosures.
+- mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
+- Automated tests are not yet in place; they are scheduled for Phase 6.
+
+## Development notes
+
+- On Windows, if PowerShell refuses to run `venv\Scripts\Activate.ps1`, allow local scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- If the `python` command opens the Microsoft Store, use the `py` launcher instead (`py -m venv venv`).
