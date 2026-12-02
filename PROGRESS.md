@@ -10,7 +10,7 @@ The project is built in phases. This file records what each completed phase deli
 | 1 | Data layer | Complete |
 | 2 | Overlap analysis | Complete |
 | 3 | Risk and return metrics | Complete |
-| 4 | Portfolio optimiser | Not started |
+| 4 | Portfolio optimiser | Complete |
 | 5a | Backend API (FastAPI) | Not started |
 | 5b | Frontend (Next.js) | Not started |
 | 6 | Unit tests and first deployment to Vercel | Not started |
@@ -61,6 +61,17 @@ Implemented in `src/metrics.py`.
 
 Checks: hand-worked examples for growth, CAGR, drawdown, volatility and Sharpe; CAGR from returns matches CAGR from raw NAVs for five real funds; portfolio variance equals wᵀΣw and portfolio mean return equals the weighted sum of fund means.
 
+### Phase 4: Portfolio optimiser
+
+Implemented in `src/optimizer.py`.
+
+- Annualised mean returns and covariance matrix from daily returns; portfolio return = w · μ, volatility = √(wᵀΣw)
+- Monte Carlo simulation of 10,000 allocations drawn from a Dirichlet distribution, with optional per-fund maximum weight
+- Exact max-Sharpe and min-volatility allocations with `scipy.optimize.minimize` (SLSQP): weights sum to 1, no shorting, optional cap per fund, with a clear error when the cap makes 100% impossible
+- `compare_allocations()` puts the user's current weights next to both optimised portfolios
+
+Checks: the 2-fund worked example (10% return, 12.04% volatility) is reproduced exactly; on five real funds the exact optimiser beats the best Monte Carlo portfolio on both Sharpe (1.003 vs 0.996) and volatility (11.86% vs 11.92%); results agree with `src/metrics.py`.
+
 ## Decisions
 
 - **Dec 2026: Streamlit replaced with Next.js + FastAPI on Vercel.** The goal is a more polished web interface. The analysis stays in Python (`src/`) and is exposed through a FastAPI backend deployed as Vercel Python Functions. Measured size of the main Python dependencies is about 315 MB, within Vercel's 500 MB limit for Python functions. Because Vercel functions cannot keep files between invocations, the local file cache is replaced by CDN caching in deployment. Streamlit and `app.py` will be removed in Phase 5a.
@@ -73,6 +84,8 @@ Checks: hand-worked examples for growth, CAGR, drawdown, volatility and Sharpe; 
 - Clustering needs at least 3 funds; with 2 funds only the pairwise overlap is available.
 - Portfolio metrics assume daily rebalancing to the target weights. Real portfolios drift between rebalances, so actual results would differ slightly.
 - All metrics describe the past only; they are not forecasts.
+- Optimised weights depend heavily on the historical period and tend to concentrate in a few funds; the per-fund cap exists to limit this.
+- With a tight per-fund cap, many random Monte Carlo portfolios are rejected, so the scatter plot has fewer points.
 - mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
 - Automated tests are not yet in place; they are scheduled for Phase 6.
 

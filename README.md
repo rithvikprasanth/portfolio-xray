@@ -4,7 +4,7 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer, overlap analysis and risk/return metrics are complete; the optimiser, API and frontend are in progress. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** under active development. The data layer and all analysis modules (overlap, risk/return, optimiser) are complete; the API and frontend are in progress. See [PROGRESS.md](PROGRESS.md) for details.
 
 ## Features
 
@@ -13,7 +13,7 @@ Many investors hold several funds expecting diversification, while the funds own
 | Data layer | NAV history from mfapi.in with local caching, holdings validation, daily returns aligned across funds | Done |
 | Overlap analysis | Jaccard similarity, weighted overlap, shared-stock breakdown, k-means clustering of funds | Done |
 | Risk and return | CAGR, annualised volatility, Sharpe ratio, maximum drawdown, correlation matrix, combined-portfolio metrics | Done |
-| Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy) | Planned |
+| Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy), comparison with the user's allocation | Done |
 | API | FastAPI service exposing the analysis as JSON endpoints | Planned |
 | Web interface | Next.js frontend with interactive charts | Planned |
 | AI explainer | Chat assistant that explains results using the user's computed figures | Planned |
@@ -67,6 +67,20 @@ All metrics are calculated from daily returns over the dates every selected fund
 The Sharpe ratio uses the arithmetic mean return rather than CAGR, because a portfolio's mean return is exactly the weighted sum of its funds' mean returns. The optimiser relies on that property, so both use the same definition.
 
 The same metrics are calculated for a combined portfolio. Its daily return is the weighted sum of the funds' daily returns, which assumes the portfolio is rebalanced to its target weights every day.
+
+### Portfolio optimisation
+
+For weights *w*, annualised mean returns *μ* and annualised covariance matrix *Σ*:
+
+- expected return = *w* · *μ*
+- volatility = √(*w*ᵀ *Σ* *w*)
+
+Two methods search for good weights:
+
+- **Monte Carlo simulation** evaluates 10,000 random allocations, drawn from a Dirichlet distribution so that every allocation is equally likely, and plots return against volatility.
+- **Constrained optimisation** with SciPy's SLSQP solver finds the exact maximum-Sharpe and minimum-volatility allocations, subject to weights summing to 100%, no short selling and an optional maximum weight per fund. The exact result always matches or improves on the best Monte Carlo portfolio, which is used as a check.
+
+A user's current allocation is evaluated the same way and shown next to both optimised portfolios. The optimised weights are the ones that would have performed best over the historical period; they are not a prediction.
 
 ## Project structure
 
