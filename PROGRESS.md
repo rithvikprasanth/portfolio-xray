@@ -8,7 +8,7 @@ The project is built in phases. This file records what each completed phase deli
 |---|---|---|
 | 0 | Repository setup and project skeleton | Complete |
 | 1 | Data layer | Complete |
-| 2 | Overlap analysis | Not started |
+| 2 | Overlap analysis | Complete |
 | 3 | Risk and return metrics | Not started |
 | 4 | Portfolio optimiser | Not started |
 | 5a | Backend API (FastAPI) | Not started |
@@ -39,14 +39,28 @@ Implemented in `src/data.py`.
 
 Errors that a user can trigger (unknown fund, API unavailable, insufficient history, invalid CSV) raise `DataError` with a readable message.
 
+### Phase 2: Overlap analysis
+
+Implemented in `src/overlap.py`.
+
+- Jaccard similarity (shared stocks / all unique stocks) and weighted overlap (sum of the smaller weight of each shared stock) for every pair of selected funds
+- Square overlap matrix for the heatmap, and a table of the top common stocks for any two funds
+- Plain-English verdict per pair: high (50% or more), moderate (25–50%) or low overlap by weight
+- K-means clustering written in NumPy, with each fund's weights scaled to sum to 1 so funds that disclose more holdings are not treated as different. The number of groups is chosen by the best silhouette score; clustering is skipped for fewer than 3 funds
+- Results checked against scikit-learn's KMeans and silhouette score (identical), after which scikit-learn was removed from the dependencies
+
 ## Decisions
 
 - **Dec 2026: Streamlit replaced with Next.js + FastAPI on Vercel.** The goal is a more polished web interface. The analysis stays in Python (`src/`) and is exposed through a FastAPI backend deployed as Vercel Python Functions. Measured size of the main Python dependencies is about 315 MB, within Vercel's 500 MB limit for Python functions. Because Vercel functions cannot keep files between invocations, the local file cache is replaced by CDN caching in deployment. Streamlit and `app.py` will be removed in Phase 5a.
+- **Dec 2026: k-means written in NumPy instead of scikit-learn.** With at most 8 funds the algorithm is small, and dropping scikit-learn reduces the deployed bundle by about 45 MB. It has been removed from `requirements.txt`.
 
 ## Known limitations
 
 - `data/holdings.csv` contains sample data, not official AMC disclosures.
+- The holdings file lists only each fund's top holdings, so overlap figures are lower bounds.
+- Clustering needs at least 3 funds; with 2 funds only the pairwise overlap is available.
 - mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
+- Overlap uses only the top holdings listed in `holdings.csv` (about 30–70% of each portfolio), so weighted overlap is a lower bound on the true figure.
 - Automated tests are not yet in place; they are scheduled for Phase 6.
 
 ## Development notes

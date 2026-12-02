@@ -4,14 +4,14 @@ A web app for analysing a portfolio of Indian mutual funds. Given 2 to 6 funds, 
 
 Many investors hold several funds expecting diversification, while the funds own largely the same stocks. This project quantifies that overlap and shows what the combination looked like historically.
 
-**Status:** under active development. The data layer is complete; the analysis modules, API and frontend are in progress. See [PROGRESS.md](PROGRESS.md) for details.
+**Status:** under active development. The data layer and overlap analysis are complete; the remaining analysis modules, API and frontend are in progress. See [PROGRESS.md](PROGRESS.md) for details.
 
 ## Features
 
 | Module | Description | Status |
 |---|---|---|
 | Data layer | NAV history from mfapi.in with local caching, holdings validation, daily returns aligned across funds | Done |
-| Overlap analysis | Jaccard similarity, weighted overlap, k-means clustering of funds, overlap heatmap | Planned |
+| Overlap analysis | Jaccard similarity, weighted overlap, shared-stock breakdown, k-means clustering of funds | Done |
 | Risk and return | CAGR, annualised volatility, Sharpe ratio, maximum drawdown, correlation matrix | Planned |
 | Portfolio optimiser | Monte Carlo simulation and constrained max-Sharpe / min-volatility optimisation (SciPy) | Planned |
 | API | FastAPI service exposing the analysis as JSON endpoints | Planned |
@@ -37,7 +37,20 @@ The analysis is written in Python and kept separate from the web layer, so each 
 
 **Holdings** (`data/holdings.csv`) contain **sample data**. The figures are representative of each fund's top holdings but are not official disclosures and should not be relied on. To use real data, replace the file with figures from each AMC's monthly portfolio disclosure, keeping the columns `fund_name`, `stock_name` and `weight_pct`. Fund names must match `data/funds.csv`, and each stock must be spelled the same way in every fund (for example `HDFC Bank`, not `HDFC Bank Ltd.`); otherwise overlap will be understated.
 
+Because the sample file lists only each fund's top holdings (roughly 30–70% of each portfolio), the overlap figures it produces are lower bounds: with complete holdings, overlap can only be equal or higher.
+
 To add a fund, look up its scheme code with `search_funds()` in `src/data.py` and add a row to `data/funds.csv`.
+
+## How it works
+
+### Overlap analysis
+
+For every pair of selected funds, two measures are calculated from the holdings:
+
+- **Jaccard similarity** is the number of stocks both funds hold divided by the number of distinct stocks across the two. It measures whether the funds hold the same names, regardless of position size.
+- **Weighted overlap** adds up, for each shared stock, the smaller of the two funds' weights. If one fund holds 40% in a stock and the other holds 20%, only 20% is common to both. The result is the share of each portfolio invested in the same stocks, which is what matters for diversification, so it is the main measure used for verdicts (50% or more is classed as high overlap, 25–50% as moderate).
+
+Funds are also grouped with **k-means clustering**, implemented in NumPy. Each fund is represented by its stock weights, rescaled to sum to 1 so that funds disclosing different amounts of their portfolio are comparable. The number of groups is chosen by the highest average **silhouette score**, which compares how close each fund is to its own group with how close it is to the nearest other group. The implementation was checked against scikit-learn and gives identical groupings and scores on the sample data.
 
 ## Project structure
 
