@@ -60,7 +60,6 @@ Implemented in `src/overlap.py`.
 - The holdings file lists only each fund's top holdings, so overlap figures are lower bounds.
 - Clustering needs at least 3 funds; with 2 funds only the pairwise overlap is available.
 - mfapi.in occasionally returns data one day behind for some funds, so the latest date can differ between funds. Aligning on common dates handles this.
-- Overlap uses only the top holdings listed in `holdings.csv` (about 30–70% of each portfolio), so weighted overlap is a lower bound on the true figure.
 - Automated tests are not yet in place; they are scheduled for Phase 6.
 
 ## Development notes
