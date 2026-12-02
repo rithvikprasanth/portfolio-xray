@@ -1,0 +1,5 @@
+# Everything the deployed app needs, plus tools for local development and tests.
+-r requirements.txt
+uvicorn[standard]
+pytest
+httpx
